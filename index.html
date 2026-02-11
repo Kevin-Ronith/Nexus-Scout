@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Movie Scout</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>NEXUS<span>SCOUT</span></h1>
+            <p>Find where to stream any movie instantly.</p>
+        </header>
+
+        <div class="search-box">
+            <input type="text" id="movieInput" placeholder="Enter movie title">
+            <button onclick="getData()" id="searchBtn">Search</button>
+        </div>
+
+        <div id="results">
+            </div>
+    </div>
+
+    <script>
+        async function getData() {
+            const title = document.getElementById('movieInput').value;
+            const resDiv = document.getElementById('results');
+            const btn = document.getElementById('searchBtn');
+            
+            if (!title) return;
+
+            // UI Feedback: Show loading state
+            resDiv.innerHTML = '<div class="loader">Searching the galaxy...</div>';
+            btn.disabled = true;
+
+            try {
+                // This talks to your /api/get-sources.js file
+                const response = await fetch(`/api/get-sources?title=${encodeURIComponent(title)}`);
+                const data = await response.json();
+
+                if (data.error) {
+                    resDiv.innerHTML = `<div class="error">Error: ${data.error}</div>`;
+                } else {
+                    displayResults(data);
+                }
+            } catch (err) {
+                resDiv.innerHTML = `<div class="error">Failed to connect to server. Make sure 'vercel dev' is running!</div>`;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            const resDiv = document.getElementById('results');
+            
+            // Filter unique sources to avoid duplicates
+            const uniqueSources = [...new Set(data.sources.map(s => s.name))];
+            
+            const sourcesHtml = uniqueSources.length > 0 
+                ? uniqueSources.map(name => `<span class="source-badge">${name}</span>`).join('')
+                : '<p class="no-results">No subscription streaming found for this title.</p>';
+
+            resDiv.innerHTML = `
+                <div class="movie-card">
+                    <div class="card-header">
+                        <h2>${data.title}</h2>
+                        <span class="year-tag">${data.year}</span>
+                    </div>
+                    <p class="section-title">Available on:</p>
+                    <div class="sources-container">
+                        ${sourcesHtml}
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
